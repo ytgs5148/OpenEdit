@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e0f12">
+<title>OpenEdit</title>
+<link rel="icon" href="/favicon.png"><link rel="apple-touch-icon" href="/icon.png">
+<style>
+:root{--bg:#0e0f12;--panel:#17191e;--line:#2a2d35;--fg:#e8e9ec;--dim:#8b909b;--acc:#ff7a45}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px system-ui,sans-serif;height:100dvh;display:flex;flex-direction:column}
+header{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}
+header b{letter-spacing:.5px}
+select{-webkit-appearance:none;appearance:none;padding-right:30px;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='%23e8e9ec'/%3E%3C/svg%3E") no-repeat right 11px center}
+button,select,.btn{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font:inherit;cursor:pointer}
+button.p{background:var(--acc);border-color:var(--acc);color:#111;font-weight:600}button:disabled{opacity:.5}
+select{max-width:100%;min-width:0;text-overflow:ellipsis}
+#strip{display:flex;gap:6px;overflow-x:auto;flex:1;min-width:0}#strip button{padding:5px 10px;white-space:nowrap;font-size:12px}#strip button.on{border-color:var(--acc)}
+main{flex:1;display:flex;min-height:0;flex-direction:column}
+#stage{flex:1 1 42%;min-height:0;display:flex;align-items:center;justify-content:center;background:#08090b;position:relative;touch-action:none;user-select:none}
+[hidden]{display:none!important}
+#wrap{position:relative;touch-action:none;cursor:ew-resize}
+#wrap img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;-webkit-user-drag:none;pointer-events:none}
+#orig,#hnd,.tag{display:none}
+#wrap.cmp #orig{display:block;clip-path:inset(0 var(--r,50%) 0 0)}
+#wrap.cmp #hnd{display:block;position:absolute;top:0;bottom:0;left:var(--x,50%);width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 4px #000}
+#hnd::after{content:"\2194";position:absolute;top:50%;left:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:#fff;color:#111;display:flex;align-items:center;justify-content:center;font-size:16px}
+#wrap.cmp .tag{display:block;position:absolute;top:8px;font-size:11px;background:#000a;padding:2px 7px;border-radius:10px}
+#tl{left:8px}#tr{right:8px}
+#wrap.vid img{display:none!important}
+#vctl{position:absolute;left:8px;right:8px;bottom:24px;display:flex;gap:8px;align-items:center;z-index:2;background:#000b;padding:4px 8px;border-radius:10px}
+#vctl input{flex:1}#vctl button{padding:4px 12px}
+#cmp{position:absolute;top:6px;left:6px;padding:4px 10px;font-size:12px;z-index:2}
+#hint{position:absolute;bottom:6px;left:8px;font-size:11px;color:var(--dim)}
+#drop{color:var(--dim);text-align:center;padding:20px}
+#frames{position:absolute;top:6px;right:6px;display:none;gap:4px}#frames button{padding:3px 9px}
+#panel{flex:1 1 58%;min-height:0;display:flex;flex-direction:column;border-top:1px solid var(--line);background:var(--panel)}
+nav{display:flex}nav button{flex:1;border:0;border-radius:0;background:none;border-bottom:2px solid transparent;color:var(--dim)}
+nav button.on{color:var(--fg);border-color:var(--acc)}
+.tab{display:none;overflow:auto;padding:10px;flex:1}.tab.on{display:block}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{padding:7px 11px}.chips button.on{border-color:var(--acc)}.chips button.mine{border-color:#5b8cff}
+.row{display:grid;grid-template-columns:96px 1fr 44px;gap:8px;align-items:center;margin:2px 0}.row>*{min-width:0}
+.row label{font-size:12px;color:var(--dim)}.row output{font-size:12px;text-align:right}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+input[type=text],textarea{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}
+h4{margin:14px 0 4px;font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.6px}
+.note{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;margin:6px 0;font-size:13px}
+.warn{color:#ffb454;font-size:13px;margin:6px 0}.err{color:#ff6b6b}.dim{color:var(--dim);font-size:12px}
+.bar{height:6px;background:var(--bg);border-radius:3px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--acc);width:0}
+.vers{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.flex{display:flex;gap:8px;margin-top:8px}
+@media(max-width:899px){#vctl{bottom:44px}}
+@media(min-width:900px){main{flex-direction:row}#stage{flex:1 1 60%}#panel{flex:0 0 460px;border-top:0;border-left:1px solid var(--line)}}
+</style></head><body>
+<header><b>OpenEdit</b><div id="strip"><span class="dim">no file</span></div>
+<button id="gal" hidden>Gallery</button><label class="btn">Open<input id="file" type="file" multiple hidden accept="image/*,.heic,.heif,.dng,.cr2,.cr3,.nef,.arw,video/*"></label></header>
+<main>
+<div id="stage"><div id="drop">Drop photos or videos here, or tap Open (several at once works).<br><small>DNG / Expert RAW / CR2 / CR3 / JPEG · MP4 / MOV (Samsung Log supported)</small></div>
+<div id="wrap" hidden><img id="pic" alt=""><img id="orig" alt=""><div id="hnd"></div><span class="tag" id="tl">Before</span><span class="tag" id="tr">After</span></div><button id="cmp" hidden>◐ Before/After</button><div id="frames"></div><div id="vctl" hidden><button id="vplay">▶</button><input type="range" id="vseek" min="0" max="1000" value="0"><span id="vtime" class="dim">0:00</span></div><div id="hint" hidden>drag the divider to compare · Before/After button toggles it (off: hold the image to see the original)</div></div>
+<div id="panel">
+<nav><button data-t="ai" class="on">Claude</button><button data-t="looks">Looks</button><button data-t="adj">Adjust</button><button data-t="exp">Export</button></nav>
+
+<div class="tab on" id="t-ai"><div id="vinfo" class="warn" hidden></div>
+<textarea id="goal" rows="2" placeholder="Style goal (optional): e.g. warm golden-hour film look, keep skin natural"></textarea>
+<div class="flex"><select id="movie" aria-label="Movie style" style="flex:1;min-width:0"><option value="">Movie style: none</option></select><label class="btn">Copy a look…<input id="ref" type="file" accept="image/*,.heic,.heif" hidden></label></div>
+<div class="flex" id="refbox" hidden><img id="refimg" alt="reference" style="height:48px;border-radius:6px"><span id="refname" class="dim" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><button id="refx" aria-label="remove reference">✕</button></div>
+<div class="flex"><select id="rounds"><option value="1">1 pass</option><option value="4">4 passes</option><option value="8" selected>Up to 8 (best)</option><option value="12">Up to 12 (slow)</option></select>
+<select id="base" title="Start from one of your saved looks"><option value="">Start fresh</option></select></div>
+<div class="flex"><button class="p" id="go" style="flex:1">Grade with Claude</button><button id="goall" hidden>Grade all</button></div>
+<label class="dim" id="consl" hidden><input type="checkbox" id="cons"> keep one consistent look across all photos (anchors to the first result)</label>
+<div id="ainotes"></div>
+<h4>Tell Claude what to change</h4>
+<div class="flex" style="margin-top:0"><input type="text" id="fb" placeholder="e.g. warmer, less contrast, brighter face"><button id="fbgo">Send</button></div>
+<h4>Versions</h4><div class="vers" id="vers"></div></div>
+
+<div class="tab" id="t-looks"><div class="dim">My looks</div><div class="chips" id="mylooks"></div>
+<div class="flex"><input type="text" id="lname" placeholder="Name this grade to save it"><button id="lsave">Save</button></div>
+<p class="dim">Saved looks can be the starting point for Claude (Claude tab), which adapts them to each new photo.</p>
+<h4>Starter looks</h4><div class="chips" id="looks"></div>
+<div class="row" style="margin-top:12px"><label>Strength</label><input type="range" id="strength" min="0" max="1" step=".01" value="1"><output id="o-strength">1</output></div>
+<div class="chips" style="margin-top:8px"><button id="auto">Auto grade (no AI)</button><button id="reset">Reset</button></div>
+<p class="dim">Fixed looks ignore what a photo needs; in blind tests the Claude grade beat them every time. Use them as a starting point.</p></div>
+
+<div class="tab" id="t-adj"></div>
+
+<div class="tab" id="t-exp"><div class="row" style="grid-template-columns:70px 1fr"><label>Preset</label><select id="preset" style="width:100%"></select></div>
+<div class="row" style="grid-template-columns:70px 1fr" id="fpsl" hidden><label for="fps">Frames</label><select id="fps" style="width:100%"><option value="30">30 fps (Instagram)</option><option value="60">60 fps (2x slower)</option></select></div>
+<label id="hwl" hidden><input type="checkbox" id="hw"> use GPU encoder (NVENC)</label>
+<p class="dim">Sized and encoded to give Instagram little reason to re-compress it. Also switch on <i>Upload at highest quality</i> in the Instagram app.</p>
+<div class="flex"><button class="p" id="exp">Export</button><button id="expall" hidden>Export all</button></div><div class="bar"><i id="bar"></i></div><div id="expst" class="dim"></div><div id="expout"></div>
+<p><a id="cube" style="color:var(--acc)" href="#">Download grade as .cube LUT</a></p></div>
+</div></main>
+<script>
+const T=new URLSearchParams(location.search).get('t');
+const $=s=>document.querySelector(s),H={'X-Token':T};
+let META,FILES=[],CUR=-1,S=null,R={},VERS=[],frame=1,ctl=null,tm=null,tf=null;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const api=(p,b)=>fetch(p,{method:b?'POST':'GET',headers:H,body:b?JSON.stringify(b):undefined}).then(async r=>{const j=await r.json();if(!r.ok)throw Error(j.error||r.status);return j});
+const dflt=()=>Object.fromEntries(Object.entries(META.keys).map(([k,v])=>[k,v[2]]));
+const err=e=>{$('#expout').innerHTML=`<span class=err>${esc(e.message||e)}</span>`;console.error(e)};
+async function poll(job,onStep,onTick){let shown=0;for(;;){await sleep(1500);const j=await api('/api/job?id='+job);if(onTick)onTick(j);
+ if(onStep)while(shown<j.steps.length)onStep(j.steps[shown++],shown);if(j.status=='error')throw Error(j.error);if(j.status=='done')return j}}
+// ---- tabs
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,.tab').forEach(e=>e.classList.remove('on'));b.classList.add('on');$('#t-'+b.dataset.t).classList.add('on')});
+// ---- preview (quick half-size while dragging, full size once settled)
+$('#pic').addEventListener('load',()=>{if(!VP.on)fit()});
+const geom=()=>JSON.stringify([S&&S.id,R.angle,R.crop]);let origGeom='';
+function render(){drawChips();if(VP.on){vpLut();return}if(S&&geom()!==origGeom)loadOrig();clearTimeout(tm);clearTimeout(tf);tm=setTimeout(()=>draw(true),50);tf=setTimeout(()=>draw(false),450)}
+const cutSeen=new Set();let hintWas=null;
+function cutHint(on){const el=$('#hint');if(on&&hintWas===null){hintWas=el.textContent;el.textContent='Finding the subject… (first time only, can take a while)'}else if(!on&&hintWas!==null){el.textContent=hintWas;hintWas=null}}
+async function draw(fast){if(!S)return;ctl&&ctl.abort();ctl=new AbortController();const key=S.id+':'+frame,cut=META.matte&&needsMatte();if(cut&&!cutSeen.has(key))cutHint(true);
+ try{const r=await fetch('/api/render',{method:'POST',headers:H,signal:ctl.signal,body:JSON.stringify({id:S.id,recipe:R,frame,fast})});if(!r.ok)throw Error((await r.json()).error);
+ $('#pic').src=URL.createObjectURL(await r.blob());if(cut)cutSeen.add(key);cutHint(false)}catch(e){if(e.name!='AbortError'){cutHint(false);err(e)}}}
+async function showOriginal(on){if(VP.on){VP.orig=on;vdraw();return}if(!S)return;if(!on)return render();
+ const r=await fetch('/api/render',{method:'POST',headers:H,body:JSON.stringify({id:S.id,original:true,frame})});$('#pic').src=URL.createObjectURL(await r.blob())}
+const st=$('#stage');st.addEventListener('pointerdown',()=>{if(!cmp)showOriginal(true)});const endOrig=()=>{if(VP.on){VP.orig=false;vdraw()}else if(S)render()};['pointerup','pointerleave','pointercancel'].forEach(e=>st.addEventListener(e,endOrig));
+addEventListener('keydown',e=>{if(e.key=='Shift'&&!/TEXTAREA|INPUT/.test(e.target.tagName))showOriginal(true)});addEventListener('keyup',e=>{if(e.key=='Shift')endOrig()});
+// ---- before/after slider
+let cmp=true,pos=.5,drag=false;
+function fit(){if(!S)return;const r=$('#stage').getBoundingClientRect(),b=VP.on&&VP.v.videoWidth?cropBox(VP.v.videoWidth,VP.v.videoHeight):null,
+ W=b?b[2]:($('#pic').naturalWidth||S.w),Hh=b?b[3]:($('#pic').naturalHeight||S.h),k=Math.min(r.width/W,r.height/Hh),w=$('#wrap');w.style.width=W*k+'px';w.style.height=Hh*k+'px';if(VP.on)setTimeout(vdraw,0)}
+function applyCmp(){const w=$('#wrap');w.classList.toggle('cmp',cmp);w.style.setProperty('--x',pos*100+'%');w.style.setProperty('--r',(100-pos*100)+'%');$('#cmp').style.borderColor=cmp?'var(--acc)':'';if(VP.on)vdraw()}
+function setPos(e){const r=$('#wrap').getBoundingClientRect();pos=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));applyCmp()}
+$('#wrap').addEventListener('pointerdown',e=>{if(!cmp)return;drag=true;e.currentTarget.setPointerCapture(e.pointerId);setPos(e)});
+$('#wrap').addEventListener('pointermove',e=>{if(drag)setPos(e)});['pointerup','pointercancel'].forEach(t=>$('#wrap').addEventListener(t,()=>drag=false));
+$('#cmp').onclick=()=>{cmp=!cmp;applyCmp()};addEventListener('resize',fit);
+async function loadOrig(){if(!S)return;origGeom=geom();const id=S.id,fr=frame;const r=await fetch('/api/render',{method:'POST',headers:H,body:JSON.stringify({id,original:true,frame:fr,recipe:R})});
+ if(r.ok&&S&&S.id==id&&frame==fr)$('#orig').src=URL.createObjectURL(await r.blob())}
+// ---- video: playable preview clip + live grade in WebGL (LUT baked from the recipe on the server)
+const VP={on:false,v:null,gl:null,cv:null,tex:null,lut:null,u:{},orig:false,sess:null,lt:null,lutReady:false};
+const fmt=t=>isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
+function vpReset(){VP.atlas=null;VP.matteFor=null;VP.masks=[];VP.sess=null;VP.on=false;VP.lutReady=false;if(VP.v){VP.v.pause();VP.v.removeAttribute('src');VP.v.load()}$('#wrap').classList.remove('vid');$('#vctl').hidden=true;$('#vplay').textContent='▶'}
+async function vpWatch(id){VP.sess=id;
+ for(;;){if(VP.sess!==id)return;let p;try{p=await api('/api/proxy_status?id='+id)}catch(e){return}
+  if(p.state=='none')return;
+  if(p.state=='ready')break;
+  if(p.state=='error'){const e=$('#vprep');if(e)e.innerHTML='<span class=err>Preview clip failed: '+esc(p.error)+'</span>';return}
+  await sleep(1000)}
+ if(VP.sess===id)vpStart(id)}
+function vpInit(){const cv=document.createElement('canvas');cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';$('#wrap').prepend(cv);
+ const gl=cv.getContext('webgl2');if(!gl)return false;VP.gl=gl;VP.cv=cv;
+ const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));return o};
+ const pr=gl.createProgram();
+ gl.attachShader(pr,sh(gl.VERTEX_SHADER,'#version 300 es\nout vec2 uv;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));uv=p;gl_Position=vec4(p*2.-1.,0.,1.);}'));
+ gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,'#version 300 es\nprecision highp float;precision highp sampler3D;precision highp sampler2D;\nin vec2 uv;out vec4 o;\nuniform sampler2D uV,uM;uniform sampler3D uL,uL0,uA,uB,uC,uD;\nuniform float uPos,uCmp,uAng,uHasM;uniform vec2 uSize;uniform vec4 uBox,uTile,uFx;uniform vec3 uFx2;\nuniform int uType[4];uniform vec4 uGeo[4],uExt[4];\nconst vec3 W=vec3(.2126,.7152,.0722);\nfloat sq(float x){return x*x;}\nvec3 lut(sampler3D t,vec3 c){return texture(t,clamp(c,0.,1.)*(32./33.)+.5/33.).rgb;}\nfloat matte(vec2 s){return texture(uM,uTile.xy+clamp(s,.002,.998)*uTile.zw).r;}\nfloat weight(int i,vec2 s){\n int t=uType[i];vec4 g=uGeo[i],e=uExt[i];float a;\n if(t==1){float d=length((s-g.xy)/g.zw);float lo=1.-e.x;a=1.-smoothstep(lo,max(1.+e.x,lo+1e-4),d);}\n else if(t==2){vec2 dv=(g.zw-g.xy)*uSize;a=1.-smoothstep(0.,1.,dot((s-g.xy)*uSize,dv)/max(dot(dv,dv),1e-4));}\n else{if(uHasM<.5)return 0.;a=matte(s);if(t==4)a=1.-a;}\n return e.y>.5?1.-a:a;}\nvec3 dev(vec3 src,vec2 s){\n vec3 g=lut(uL,src);\n if(uType[0]>0)g=mix(g,lut(uA,g),weight(0,s));\n if(uType[1]>0)g=mix(g,lut(uB,g),weight(1,s));\n if(uType[2]>0)g=mix(g,lut(uC,g),weight(2,s));\n if(uType[3]>0)g=mix(g,lut(uD,g),weight(3,s));\n return g;}\nvec3 soft(vec2 s,float frac){\n float px=max(frac*max(uSize.x,uSize.y),1.);float lod=max(log2(px),0.);vec2 d=vec2(px)/uSize*.7;\n vec3 c=textureLod(uV,s+d,lod).rgb+textureLod(uV,s-d,lod).rgb+textureLod(uV,s+vec2(d.x,-d.y),lod).rgb+textureLod(uV,s-vec2(d.x,-d.y),lod).rgb;\n return dev(c*.25,s);}\nvoid main(){\n vec2 p=vec2(uv.x,1.-uv.y);vec2 s=uBox.xy+p*uBox.zw;\n if(uAng!=0.){vec2 q=(s-.5)*uSize;float c=cos(uAng),n=sin(uAng);s=vec2(c*q.x+n*q.y,-n*q.x+c*q.y)/uSize+.5;}\n vec3 src=textureLod(uV,s,0.).rgb;\n if(uCmp>.5&&uv.x<uPos){o=vec4(lut(uL0,src),1.);return;}\n vec3 g=dev(src,s);\n if(uFx2.x>0.&&uHasM>.5)g=mix(soft(s,.018*uFx2.x),g,matte(s));\n if(uFx.x!=0.){float L=dot(g,W);g+=uFx.x*.7*(L-dot(soft(s,.016),W))*(1.-sq(sq(2.*L-1.)));}\n if(uFx.y>0.){vec2 d=1./uSize;vec3 n=(textureLod(uV,s+vec2(d.x,0),0.).rgb+textureLod(uV,s-vec2(d.x,0),0.).rgb+textureLod(uV,s+vec2(0,d.y),0.).rgb+textureLod(uV,s-vec2(0,d.y),0.).rgb)*.25;g+=uFx.y*1.1*dot(src-n,W);}\n g=clamp(g,0.,1.);\n if(uFx.z>0.){vec3 h=soft(s,.022);h*=clamp((dot(h,W)-.55)/.35,0.,1.);g=1.-(1.-g)*(1.-uFx.z*.8*h);}\n if(uFx.w>0.){float h=clamp((dot(soft(s,.008),W)-.72)/.28,0.,1.);g=1.-(1.-g)*(1.-uFx.w*h*vec3(.55,.2,.05));}\n if(uFx2.y>0.){vec2 v=p*2.-1.;g*=1.-uFx2.y*.6*pow(clamp(dot(v,v)*.5-.15,0.,1.),1.5)*1.6;}\n o=vec4(g,1.);}'));
+ gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr));gl.useProgram(pr);
+ VP.u=Object.fromEntries(['uPos','uCmp','uAng','uHasM','uSize','uBox','uTile','uFx','uFx2','uType','uGeo','uExt'].map(n=>[n,gl.getUniformLocation(pr,n)]));
+ gl.uniform1i(gl.getUniformLocation(pr,'uV'),0);gl.uniform1i(gl.getUniformLocation(pr,'uL'),1);gl.uniform1i(gl.getUniformLocation(pr,'uL0'),2);['uA','uB','uC','uD'].forEach((n,i)=>gl.uniform1i(gl.getUniformLocation(pr,n),3+i));gl.uniform1i(gl.getUniformLocation(pr,'uM'),7);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+ const mkTex=(unit,tg)=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(tg,t);
+  [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]].forEach(([a,b])=>gl.texParameteri(tg,a,b));
+  if(tg==gl.TEXTURE_3D)gl.texParameteri(tg,gl.TEXTURE_WRAP_R,gl.CLAMP_TO_EDGE);return t};
+ VP.tex=mkTex(0,gl.TEXTURE_2D);VP.lut=mkTex(1,gl.TEXTURE_3D);VP.lut0=mkTex(2,gl.TEXTURE_3D); // lut0 = "Before" (Log: Samsung's conversion)
+ VP.mlut=[3,4,5,6].map(u=>mkTex(u,gl.TEXTURE_3D));VP.mt=mkTex(7,gl.TEXTURE_2D);
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,VP.tex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+ const v=document.createElement('video');v.playsInline=true;v.preload='auto';VP.v=v;
+ v.addEventListener('loadeddata',vdraw);v.addEventListener('seeked',vdraw);
+ v.addEventListener('timeupdate',()=>{$('#vseek').value=v.duration?v.currentTime/v.duration*1000:0;$('#vtime').textContent=fmt(v.currentTime)+' / '+fmt(v.duration)});
+ v.addEventListener('ended',()=>$('#vplay').textContent='▶');return true}
+function vpStart(id){if(!VP.gl&&!vpInit()){const e=$('#vprep');if(e)e.textContent='This browser has no WebGL2, so there is no playback preview (grading and export still work).';return}
+ VP.v.src=`/api/proxy_file?id=${id}&t=${encodeURIComponent(T)}`;VP.on=true;$('#wrap').classList.add('vid');$('#vctl').hidden=false;$('#frames').style.display='none';
+ const e=$('#vprep');if(e)e.remove();fit();vpBefore(id).then(vpLut)}
+async function vpBefore(id){await putLut(id,{},2,VP.lut0)}
+async function putLut(id,rec,unit,tex,plain){const r=await fetch('/api/lut',{method:'POST',headers:H,body:JSON.stringify({id,recipe:rec,plain})});if(!r.ok)return false;const d=new Uint8Array(await r.arrayBuffer()),gl=VP.gl;
+ gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_3D,tex);gl.texImage3D(gl.TEXTURE_3D,0,gl.RGB8,33,33,33,0,gl.RGB,gl.UNSIGNED_BYTE,d);return true}
+function cropBox(w,h){let x0=0,y0=0,bw=w,bh=h;const a=Math.abs((R.angle||0)*Math.PI/180); // same maths as fx.crop_box
+ if(a){const s=Math.min(w/(w*Math.cos(a)+h*Math.sin(a)),h/(w*Math.sin(a)+h*Math.cos(a)));bw=w*s;bh=h*s;x0=(w-bw)/2;y0=(h-bh)/2}
+ const [cx,cy,cw,ch]=R.crop||[0,0,1,1];return [x0+cx*bw,y0+cy*bh,cw*bw,ch*bh]}
+const needsMatte=()=>R.bg_blur>0||(R.masks||[]).some(m=>m.type=='subject'||m.type=='background');
+function vdraw(){if(!VP.on||!VP.lutReady||VP.v.readyState<2)return;const gl=VP.gl,vw=VP.v.videoWidth,vh=VP.v.videoHeight,box=cropBox(vw,vh),
+ w=Math.max(2,Math.round(box[2])),h=Math.max(2,Math.round(box[3])); // shade at clip resolution, CSS scales it up
+
+ if(VP.cv.width!=w||VP.cv.height!=h){VP.cv.width=w;VP.cv.height=h}gl.viewport(0,0,w,h);
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,VP.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,VP.v);gl.generateMipmap(gl.TEXTURE_2D);
+ const u=VP.u,ms=VP.masks||[],type=[0,0,0,0],geo=new Float32Array(16),ext=new Float32Array(16),T={radial:1,linear:2,subject:3,background:4};
+ ms.forEach((m,i)=>{type[i]=T[m.type];geo.set(m.type=='radial'?[m.x??.5,m.y??.5,m.rx??.3,m.ry??.3]:[m.x??.5,m.y??.5,m.x2??.5,m.y2??1],i*4);ext.set([m.feather??.5,m.invert?1:0,0,0],i*4)});
+ let tile=[0,0,1,1];const at=VP.atlas;if(at){const k=Math.min(at.n-1,Math.max(0,Math.round(VP.v.currentTime*at.fps)));tile=[(k%at.cols)/at.cols,Math.floor(k/at.cols)/at.rows,1/at.cols,1/at.rows]}
+ gl.uniform1iv(u.uType,type);gl.uniform4fv(u.uGeo,geo);gl.uniform4fv(u.uExt,ext);gl.uniform4fv(u.uTile,tile);gl.uniform1f(u.uHasM,at?1:0);
+ gl.uniform2f(u.uSize,vw,vh);gl.uniform4f(u.uBox,box[0]/vw,box[1]/vh,box[2]/vw,box[3]/vh);gl.uniform1f(u.uAng,(R.angle||0)*Math.PI/180);
+ gl.uniform4f(u.uFx,R.clarity||0,R.sharpen||0,R.glow||0,R.halation||0);gl.uniform3f(u.uFx2,R.bg_blur||0,R.vignette||0,0);
+ gl.uniform1f(u.uPos,VP.orig?1:pos);gl.uniform1f(u.uCmp,(cmp||VP.orig)?1:0);gl.drawArrays(gl.TRIANGLES,0,3)}
+function vtick(){if(VP.v&&VP.v.currentTime!==VP.last){VP.last=VP.v.currentTime;vdraw()}if(VP.v&&!VP.v.paused&&!VP.v.ended)requestAnimationFrame(vtick)}
+function vpLut(){clearTimeout(VP.lt);VP.lt=setTimeout(async()=>{if(!VP.on||!S)return;
+ const id=S.id,masks=(R.masks||[]).slice(0,4);if(!await putLut(id,R,1,VP.lut)||!VP.on)return;
+ for(let i=0;i<masks.length;i++){const a=Object.fromEntries(['exposure','temp','tint','contrast','highlights','shadows','saturation','vibrance','dehaze'].filter(k=>masks[i][k]).map(k=>[k,masks[i][k]]));await putLut(id,a,3+i,VP.mlut[i],true)}
+ if(!VP.on)return;VP.masks=masks;fit();VP.lutReady=true;vdraw();if(needsMatte())vpMatte(id)},60)}
+async function vpMatte(id){if(!META.matte||VP.matteFor===id)return;VP.matteFor=id;const el=$('#hint'),was=el.textContent;
+ try{const {job}=await api('/api/matte_atlas',{id});const j=await poll(job,null,j=>{if(VP.matteFor===id)el.textContent=`Cutting out the subject for the preview… ${Math.round((j.progress||0)*100)}%`});
+  const img=new Image();img.src=`/api/matte_png?id=${id}&t=${encodeURIComponent(T)}`;await img.decode();if(VP.matteFor!==id||!VP.on)return;
+  const gl=VP.gl;gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,VP.mt);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);VP.atlas=j.result;vdraw()
+ }catch(e){console.error(e);VP.matteFor=null}el.textContent=was}
+document.addEventListener('click',async e=>{if(e.target.id!='vmake'||!S)return;const id=S.id;$('#vprep').textContent='Preparing playback… you can keep grading meanwhile.';
+ try{await api('/api/proxy_start',{id});vpWatch(id)}catch(x){alert(x.message||x)}});
+$('#vplay').onclick=async()=>{const v=VP.v;if(!v)return;if(v.paused){await v.play();$('#vplay').textContent='⏸';vtick()}else{v.pause();$('#vplay').textContent='▶'}};
+$('#vseek').oninput=e=>{if(VP.v&&VP.v.duration)VP.v.currentTime=e.target.value/1000*VP.v.duration};
+// ---- recipe + versions
+function setRecipe(r,label,push=true){R={...dflt(),...r};$('#strength').value=R.strength;$('#o-strength').textContent=(+R.strength).toFixed(2);syncSliders();render();
+ if(push){VERS.push({label,r:{...R}});drawVers()}}
+function drawVers(){$('#vers').innerHTML='';VERS.forEach((v,i)=>{const b=document.createElement('button');b.textContent=`${i+1}. ${v.label}`;b.onclick=()=>setRecipe(v.r,'',false);$('#vers').append(b)})}
+function mk(k,box){const [lo,hi,d,desc]=META.keys[k],row=document.createElement('div');row.className='row';row.title=desc;
+ const step=hi-lo>100?1:.01;row.innerHTML=`<label>${k.replace(/_/g,' ')}</label><input type=range min=${lo} max=${hi} step=${step} value=${d} data-k=${k}><output></output>`;
+ const i=row.querySelector('input'),o=row.querySelector('output');i.oninput=()=>{R[k]=+i.value;o.textContent=(+i.value).toFixed(step==1?0:2);if(k=='strength')$('#strength').value=i.value;render()};
+ i.ondblclick=()=>{i.value=d;i.oninput()};box.append(row)}
+function build(){const g=[['Light',['exposure','temp','tint','rolloff','contrast','highlights','shadows','whites','blacks']],['Colour',['saturation','vibrance']],
+ ['Split toning',['shadow_hue','shadow_amt','mid_hue','mid_amt','high_hue','high_amt']],['Hue bands',META.bands.flatMap(b=>[b+'_hue',b+'_sat',b+'_lum'])],['Pop',['clarity','dehaze','sharpen','glow','halation','bg_blur','angle']],['Effects',['vignette','grain','strength']]],box=$('#t-adj');
+ box.insertAdjacentHTML('beforeend','<div id=chips class=chips></div>');
+ g.forEach(([n,ks])=>{const h=document.createElement('h4');h.textContent=n;box.append(h);ks.forEach(k=>mk(k,box))});
+ box.insertAdjacentHTML('beforeend','<p class=dim>Double-click a slider to reset it. Vignette and grain are applied on export too.</p>')}
+function drawChips(){const box=$('#chips');if(!box)return;box.innerHTML='';
+ const chip=(label,drop)=>{const b=document.createElement('button');b.textContent=label+'  ✕';b.onclick=()=>{drop();render()};box.append(b)};
+ if(R.crop)chip('Crop',()=>delete R.crop);
+ (R.masks||[]).forEach((m,i)=>chip(`Mask: ${m.invert?'outside ':''}${m.type}${m.exposure?' '+(m.exposure>0?'+':'')+(+m.exposure).toFixed(1)+' EV':''}`,()=>{R.masks=R.masks.filter((_,k)=>k!==i)}))}
+function syncSliders(){document.querySelectorAll('#t-adj input[data-k]').forEach(i=>{i.value=R[i.dataset.k];i.nextElementSibling.textContent=(+i.value).toFixed(i.step==1?0:2)})}
+$('#strength').oninput=e=>{R.strength=+e.target.value;$('#o-strength').textContent=(+e.target.value).toFixed(2);syncSliders();render()};
+// ---- looks (starter + mine)
+function drawLooks(){const mk_=(box,looks,cls)=>{box.innerHTML='';Object.entries(looks).forEach(([n,r])=>{const b=document.createElement('button');b.textContent=n;if(cls)b.className=cls;
+  b.onclick=()=>setRecipe(cls?r:{...r,strength:Math.min(r.strength??1,0.6)},n);box.append(b)})};
+ mk_($('#looks'),META.looks,'');mk_($('#mylooks'),META.my_looks,'mine');if(!Object.keys(META.my_looks).length)$('#mylooks').innerHTML='<span class=dim>none yet</span>';
+ const sel=$('#base'),v=sel.value;sel.innerHTML='<option value="">Start fresh</option>'+Object.keys(META.my_looks).map(n=>`<option>${esc(n)}</option>`).join('');sel.value=v}
+$('#lsave').onclick=async()=>{try{META.my_looks=(await api('/api/looks',{name:$('#lname').value,recipe:R})).my_looks;$('#lname').value='';drawLooks()}catch(e){alert(e.message)}};
+$('#auto').onclick=async()=>{if(!S)return;try{setRecipe((await api('/api/auto',{id:S.id})).recipe,'Auto')}catch(e){err(e)}};
+$('#reset').onclick=()=>setRecipe({}, 'Reset');
+// ---- Claude
+const baseRecipe=()=>$('#base').value?META.my_looks[$('#base').value]:null;
+function note(html){$('#ainotes').insertAdjacentHTML('beforeend',`<div class=note>${html}</div>`)}
+const MOVIES={
+'The Matrix':'sickly green tint through shadows and mids, crushed deep blacks, desaturated skin, hard digital contrast',
+'Blade Runner 2049':'either dense amber-orange haze or cold teal night with magenta neon; soft bloom, huge atmosphere',
+'Dune':'sun-bleached sand and ochre, muted almost monochrome warmth, soft highlights, restrained contrast',
+'Joker':'dirty teal-green shadows against warm sodium orange-yellow highlights, grainy 1970s film',
+'The Batman':'very dark and low-key, deep black, rust red and amber light, halation around lamps',
+'Mad Max: Fury Road':'extreme orange sand against saturated teal sky, very punchy contrast and clarity',
+'La La Land':'rich jewel colours, purple-blue dusk skies, warm lamps, romantic glow, Technicolor feel',
+'Amélie':'warm golden-green with strong reds, cosy, saturated, storybook',
+'The Grand Budapest Hotel':'pastel pinks, peach and lavender, flat gentle contrast, bright and candy-like',
+'Barbie':'bright hot pink and clean sky blue, high-key, glossy, no heavy shadows',
+'Oppenheimer':'naturalistic IMAX film: warm skin, cool steely shadows, rich contrast, fine grain',
+'Interstellar':'restrained, slightly desaturated, dusty warm earth against cold blue-grey space, deep blacks',
+'Inception':'cool steel blue with warm amber interiors, crisp, polished, controlled contrast',
+'The Dark Knight':'cold blue-teal, steely and desaturated, deep contrast, orange practical lights',
+'Drive':'neon night: hot pink and teal, glowing highlights, glossy 80s mood',
+'John Wick':'saturated magenta, blue and teal neon against inky blacks, wet glossy highlights',
+'Her':'soft warm coral and cream, lifted gentle blacks, airy pastel haze',
+'The Godfather':'warm amber-brown, heavy shadows with top light, old print, low saturation except warm tones',
+'In the Mood for Love':'lush deep reds and greens, tungsten warmth, soft grain, intimate shadows',
+'Moonlight':'rich cyan-blue shadows, glossy deep skin tones, magenta accents, dreamy contrast',
+'The Revenant':'cold natural winter light, blue-grey, muted, high clarity',
+'Skyfall':'crisp teal-and-gold silhouettes, elegant high contrast',
+'Top Gun: Maverick':'golden-hour orange sunlight, teal sky, warm tanned skin, sunny punch',
+'Sicario':'harsh bleached desert warmth, washed sky, tense and muted',
+'Fight Club':'grimy green-yellow, underlit, crushed shadows, coarse grain',
+'RRR':'blazing saturated oranges and reds against deep blue, heroic high contrast',
+'K.G.F':'dusty monochrome sepia-amber and charcoal, gritty clarity, very hard contrast'};
+Object.keys(MOVIES).forEach(n=>$('#movie').add(new Option(n,n)));
+let REF=null;
+function clearRef(){REF=null;$('#refbox').hidden=true;$('#ref').value=''}
+$('#refx').onclick=clearRef;
+$('#ref').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('#refbox').hidden=false;$('#refname').textContent='Reading '+f.name+'…';$('#refimg').removeAttribute('src');
+ try{const r=await fetch('/api/upload',{method:'POST',headers:{...H,'X-Name':'ref.'+(f.name.split('.').pop()||'jpg')},body:f}),j=await r.json();if(!r.ok)throw Error(j.error);
+  REF=j.id;$('#refname').textContent=f.name+' — Claude will copy this look';$('#refimg').src=URL.createObjectURL(f)}catch(x){clearRef();err(x);alert('Could not read that picture: '+x.message)}};
+const aiGoal=()=>{const m=$('#movie').value,g=$('#goal').value.trim();return m?`Colour grade in the style of the film ${m}: ${MOVIES[m]}.${g?' Also: '+g:''}`:g};
+async function runAI(f,goal,base){ // grade one file; applies steps live if it is the one on screen
+ const {job}=await api('/api/ai',{id:f.info.id,goal,rounds:+$('#rounds').value,base,ref:REF});
+ const j=await poll(job,(s,n)=>{if(FILES[CUR]===f){note(`<b>Pass ${n}</b> — ${esc(s.notes)}`);setRecipe(s.recipe,'Claude '+n)}else{f.R={...dflt(),...s.recipe};f.VERS.push({label:'Claude '+n,r:f.R})}});
+ if(FILES[CUR]===f)note(`Done · est. ${j.result.cost} USD of plan usage`);else{f.R={...dflt(),...j.result.recipe}}
+ f.done=true;drawStrip();return j.result.recipe}
+$('#go').onclick=async()=>{if(!S)return;const b=$('#go');b.disabled=true;b.textContent='Claude is looking…';$('#ainotes').innerHTML='';
+ try{await runAI(FILES[CUR],aiGoal(),baseRecipe())}catch(e){$('#ainotes').innerHTML=`<div class="note err">${esc(e.message)}</div>`}b.disabled=false;b.textContent='Grade with Claude'};
+$('#goall').onclick=async()=>{const b=$('#goall'),go=$('#go');b.disabled=go.disabled=true;let anchor=baseRecipe(),n=0;
+ try{for(const f of FILES){b.textContent=`Grading ${++n}/${FILES.length}…`;const r=await runAI(f,aiGoal(),anchor);if($('#cons').checked&&!anchor)anchor=r}}
+ catch(e){$('#ainotes').innerHTML=`<div class="note err">${esc(e.message)}</div>`}b.disabled=go.disabled=false;b.textContent='Grade all'};
+async function sendFb(){if(!S||!$('#fb').value.trim())return;const b=$('#fbgo'),txt=$('#fb').value;b.disabled=true;b.textContent='…';
+ try{const {job}=await api('/api/feedback',{id:S.id,text:txt,recipe:R});const j=await poll(job);note(`<b>You:</b> ${esc(txt)}<br>${esc(j.result.notes)}`);setRecipe(j.result.recipe,'Chat');$('#fb').value=''}
+ catch(e){note(`<span class=err>${esc(e.message)}</span>`)}b.disabled=false;b.textContent='Send'}
+$('#fbgo').onclick=sendFb;$('#fb').addEventListener('keydown',e=>{if(e.key=='Enter')sendFb()});
+// ---- export
+async function exportOne(f,preset){const {job}=await api('/api/export',{id:f.info.id,recipe:f===FILES[CUR]?R:f.R,preset,hw:$('#hw').checked,fps:+$('#fps').value});
+ const t0=Date.now(),vid=f.info.type=='video';$('#bar').style.width='0';
+ const show=j=>{const p=j.progress||0,s=(Date.now()-t0)/1000;$('#bar').style.width=p*100+'%';
+  $('#expst').textContent=j.status!='running'?'':`Exporting ${f.info.name}… `+(!vid?fmt(s):p>.02?`${Math.floor(p*100)}% · ${fmt(s)} elapsed · about ${fmt(s*(1-p)/p)} left`:`starting · ${fmt(s)} elapsed (4K takes a while to get going)`)};
+ show({status:'running'});try{const j=await poll(job,null,show);$('#bar').style.width='100%';return j}finally{$('#expst').textContent=''}}
+const dlLink=r=>` · <a style="color:var(--acc)" href="#" data-f="${esc(r.file)}">download</a>`;
+function showExp(f,j){$('#expout').insertAdjacentHTML('beforeend',`<div>${esc(f.info.name)} → ${esc(j.result.file)} (${j.result.kb} KB)${dlLink(j.result)}`+(j.result.checks.length?'<div class=note>Instagram checklist<br>'+j.result.checks.map(c=>(c[1]?'✅ ':'⚠️ ')+esc(c[0])+(c[2]?' — '+esc(c[2]):'')).join('<br>')+'</div>':'')+'</div>')}
+$('#expout').onclick=async e=>{const a=e.target.closest('a[data-f]');if(!a)return;e.preventDefault();if(META.phone_pick){try{const j=await api('/api/phone_save',{f:a.dataset.f});a.textContent=j.saved?'saved to gallery folder '+j.saved.replace('/sdcard/',''):'share sheet opened'}catch(x){alert(x.message||x)}return}const r=await fetch('/api/download?f='+encodeURIComponent(a.dataset.f),{headers:H});const x=document.createElement('a');x.href=URL.createObjectURL(await r.blob());x.download=a.dataset.f;x.click()};
+$('#exp').onclick=async()=>{if(!S)return;const b=$('#exp');b.disabled=true;$('#expout').textContent='';$('#bar').style.width='0';
+ try{showExp(FILES[CUR],await exportOne(FILES[CUR],$('#preset').value))}catch(e){err(e)}b.disabled=false};
+$('#expall').onclick=async()=>{const b=$('#expall');b.disabled=true;$('#expout').textContent='';let n=0;
+ try{for(const f of FILES){b.textContent=`Exporting ${++n}/${FILES.length}…`;const ps=Object.keys(f.info.type=='video'?META.video_presets:META.photo_presets);
+   const p=ps.includes($('#preset').value)?$('#preset').value:ps[0];showExp(f,await exportOne(f,p))}}catch(e){err(e)}b.disabled=false;b.textContent='Export all'};
+$('#cube').onclick=async e=>{e.preventDefault();if(!S)return;const r=await fetch('/api/cube?id='+S.id+'&r='+encodeURIComponent(JSON.stringify(R)),{headers:H});const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download='openedit.cube';a.click()};
+// ---- files
+function drawStrip(){const s=$('#strip');s.innerHTML='';FILES.forEach((f,i)=>{const b=document.createElement('button');b.textContent=(f.done?'✓ ':'')+f.info.name.slice(0,22);b.className=i==CUR?'on':'';b.onclick=()=>select(i);s.append(b)});
+ if(!FILES.length)s.innerHTML='<span class=dim>no file</span>';$('#goall').hidden=$('#expall').hidden=FILES.length<2;$('#consl').hidden=FILES.length<2}
+function select(i){vpReset();if(CUR>=0&&FILES[CUR]){FILES[CUR].R=R;FILES[CUR].VERS=VERS}CUR=i;const f=FILES[i];S=f.info;R=f.R;VERS=f.VERS;frame=S.type=='video'?1:0;
+ $('#drop').hidden=true;$('#wrap').hidden=false;$('#cmp').hidden=false;$('#hint').hidden=false;fit();applyCmp();loadOrig();$('#ainotes').innerHTML='';
+ const vid=S.type=='video',fb=$('#frames');fb.style.display=vid?'flex':'none';fb.innerHTML='';
+ if(vid)for(let k=0;k<S.frames;k++){const b=document.createElement('button');b.textContent=k+1;b.onclick=()=>{frame=k;render();loadOrig()};fb.append(b)}
+ const p=$('#preset');p.innerHTML='';Object.entries(vid?META.video_presets:META.photo_presets).forEach(([k,d])=>p.insertAdjacentHTML('beforeend',`<option value="${k}">${k} — ${d}</option>`));
+ $('#hwl').hidden=!(vid&&META.nvenc);$('#fpsl').hidden=!(vid&&S.fps>31);const vi=$('#vinfo');vi.hidden=!(S.warn||vid);
+ vi.innerHTML=esc(S.warn||'')+(vid?`<div class=dim>${S.src} · ${S.fps} fps · ${S.dur}s · treated as <b>${S.kind}</b>. Claude looks at 3 frames.</div><div class=dim id=vprep>${META.phone_pick?'<button id=vmake>▶ Prepare playback</button> (takes a while for 4K; grading and export work without it)':'Preparing a smooth playable preview…'}</div>`:'');
+ setRecipe(R,'',false);drawVers();drawStrip();if(vid)vpWatch(S.id)}
+function addFile(info){const f={info,R:dflt(),VERS:[{label:'Original',r:dflt()}]};FILES.push(f);select(FILES.length-1)}
+async function upload(files){let n=0;for(const f of files){$('#strip').innerHTML=`<span class=dim>loading ${++n}/${files.length}: ${esc(f.name)}…</span>`;
+ try{const r=await fetch('/api/upload',{method:'POST',headers:{...H,'X-Name':f.name},body:f});const j=await r.json();if(!r.ok)throw Error(j.error);addFile(j)}catch(e){err(e);alert(f.name+': '+e.message)}}drawStrip()}
+$('#gal').onclick=async()=>{const b=$('#gal');b.disabled=true;b.textContent='Pick in the Android picker…';
+ try{const r=await api('/api/phone_pick',{});if(!r.files.length)alert('Nothing was picked.');r.files.forEach(addFile)}catch(e){alert(e.message||e)}b.disabled=false;b.textContent='Gallery'};
+$('#file').onchange=e=>e.target.files.length&&upload([...e.target.files]);
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();e.dataTransfer.files.length&&upload([...e.dataTransfer.files])});
+(async()=>{try{META=await api('/api/meta');build();drawLooks();if(!META.claude){$('#go').disabled=$('#goall').disabled=$('#fbgo').disabled=true}
+ if(META.initial)addFile(META.initial);if(META.phone_pick&&!/Android/.test(navigator.userAgent))$('#gal').hidden=false; // Android browsers: Open already shows the gallery
+ checkUpdate()}catch(e){console.error(e);document.body.innerHTML='<p style="padding:20px">Could not start: '+esc(e.message||e)+'<br>If this says 403, open the URL printed by the server (it includes the token).</p>'}})();
+async function checkUpdate(){try{const u=await api('/api/update_check');if(!u.update)return;
+ const b=document.createElement('div');b.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:9;background:var(--acc);color:#111;padding:10px 12px;border-radius:10px;display:flex;gap:10px;align-items:center';
+ b.innerHTML='<span style="flex:1">OpenEdit '+esc(u.latest)+' is available (you have '+esc(u.current)+')</span><button id=updgo>Update</button><button id=updx>×</button>';document.body.append(b);
+ $('#updx').onclick=()=>b.remove();$('#updgo').onclick=async()=>{$('#updgo').disabled=true;try{const r=await api('/api/update_apply',{});b.querySelector('span').textContent='Updated to '+r.version+'. Stop OpenEdit (Ctrl+C) and start it again.';$('#updgo').remove()}catch(e){b.querySelector('span').textContent='Update failed: '+(e.message||e);$('#updgo').remove()}}}catch(e){}}
+</script></body></html>
