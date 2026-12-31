@@ -4,6 +4,8 @@ AI colour grading for photos and video, using the **logged-in `claude` CLI** (no
 (DNG, Expert RAW, Samsung Log video), Canon RAW and plain JPEG, with Instagram-friendly export. Linux only; one responsive web
 UI for desktop and phone.
 
+**[Watch the 25 s demo](https://github.com/ytgs5148/OpenEdit/releases/download/v1.0.0/openedit-demo.mp4)** (sample photos are Creative Commons, credited in the video).
+
     ./openedit.sh                 # opens the app in your browser (token in the URL)
     ./openedit.sh photo.dng       # start with a file loaded
     ./openedit.sh --doctor        # check dependencies
